@@ -1,0 +1,115 @@
+version: '3.8'
+
+services:
+  # FastAPI Backend
+  api:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: telemed_api
+    environment:
+      - DATABASE_URL=${DATABASE_URL:-sqlite+aiosqlite:///./telemed.db}
+      - JWT_SECRET=${JWT_SECRET:-your-super-secret-jwt-key}
+      - JWT_ALGORITHM=${JWT_ALGORITHM:-HS256}
+      - JWT_ACCESS_TOKEN_EXPIRE_MINUTES=${JWT_ACCESS_TOKEN_EXPIRE_MINUTES:-30}
+      - JWT_REFRESH_TOKEN_EXPIRE_DAYS=${JWT_REFRESH_TOKEN_EXPIRE_DAYS:-7}
+      - DEBUG=${DEBUG:-true}
+      - VIDEO_PROVIDER=${VIDEO_PROVIDER:-twilio}
+      - TWILIO_ACCOUNT_SID=${TWILIO_ACCOUNT_SID}
+      - TWILIO_API_KEY=${TWILIO_API_KEY}
+      - TWILIO_API_SECRET=${TWILIO_API_SECRET}
+      - AGORA_APP_ID=${AGORA_APP_ID}
+      - AGORA_APP_CERTIFICATE=${AGORA_APP_CERTIFICATE}
+      - SMTP_HOST=${SMTP_HOST:-smtp.gmail.com}
+      - SMTP_PORT=${SMTP_PORT:-587}
+      - SMTP_USER=${SMTP_USER}
+      - SMTP_PASSWORD=${SMTP_PASSWORD}
+      - SMTP_FROM=${SMTP_FROM:-noreply@telemed.com}
+      - SMTP_TLS=${SMTP_TLS:-true}
+      - FRONTEND_URL=${FRONTEND_URL:-http://localhost:5173}
+      - ALLOWED_ORIGINS=${ALLOWED_ORIGINS:-http://localhost:5173}
+      - TZ=${TZ:-UTC}
+      - LOG_LEVEL=${LOG_LEVEL:-INFO}
+      - ENABLE_SCHEDULER=${ENABLE_SCHEDULER:-true}
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./backend:/app
+    networks:
+      - telemed_network
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+
+  # React Frontend
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      target: development
+    container_name: telemed_frontend
+    environment:
+      - VITE_API_URL=http://localhost:8000
+      - VITE_WS_URL=ws://localhost:8000
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    depends_on:
+      - api
+    networks:
+      - telemed_network
+    command: npm run dev -- --host 0.0.0.0
+
+  # Redis (Optional - for Celery/task queue)
+  # Uncomment if using Celery for background tasks
+  # redis:
+  #   image: redis:7-alpine
+  #   container_name: telemed_redis
+  #   ports:
+  #     - "6379:6379"
+  #   networks:
+  #     - telemed_network
+  #   healthcheck:
+  #     test: ["CMD", "redis-cli", "ping"]
+  #     interval: 10s
+  #     timeout: 3s
+  #     retries: 3
+
+  # Celery Worker (Optional)
+  # celery_worker:
+  #   build:
+  #     context: ./backend
+  #     dockerfile: Dockerfile
+  #   container_name: telemed_celery_worker
+  #   command: celery -A app.core.celery worker --loglevel=info
+  #   environment:
+  #     - DATABASE_URL=${DATABASE_URL:-postgresql://telemed:telemed_password@db:5432/telemed_db}
+  #     - REDIS_URL=${REDIS_URL:-redis://redis:6379/0}
+  #   depends_on:
+  #     - db
+  #     - redis
+  #   networks:
+  #     - telemed_network
+
+  # Celery Beat (Optional - for scheduled tasks)
+  # celery_beat:
+  #   build:
+  #     context: ./backend
+  #     dockerfile: Dockerfile
+  #   container_name: telemed_celery_beat
+  #   command: celery -A app.core.celery beat --loglevel=info
+  #   environment:
+  #     - DATABASE_URL=${DATABASE_URL:-postgresql://telemed:telemed_password@db:5432/telemed_db}
+  #     - REDIS_URL=${REDIS_URL:-redis://redis:6379/0}
+  #   depends_on:
+  #     - db
+  #     - redis
+  #   networks:
+  #     - telemed_network
+
+volumes:
+  postgres_data:
+
+networks:
+  telemed_network:
+    driver: bridge
