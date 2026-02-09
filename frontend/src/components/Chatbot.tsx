@@ -136,6 +136,7 @@ export const Chatbot = ({ onClose }: ChatbotProps) => {
   }
 
   return (
+    
     <div className="fixed bottom-4 right-4 w-96 h-[600px] bg-white dark:bg-gray-800 rounded-xl shadow-2xl flex flex-col z-50 border border-gray-200 dark:border-gray-700">
       {/* Header */}
       <div className="bg-blue-600 dark:bg-blue-700 text-white px-4 py-3 rounded-t-xl flex items-center justify-between">
@@ -223,5 +224,6 @@ export const Chatbot = ({ onClose }: ChatbotProps) => {
         </div>
       </div>
     </div>
+    
   )
 }

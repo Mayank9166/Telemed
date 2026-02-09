@@ -46,7 +46,10 @@ export const VideoCall = () => {
         const newRoom = await connect(token, {
           name: room_name,
           audio: true,
-          video: { width: 640, height: 480 }
+          // Request a higher capture resolution to avoid upscaling/pixelation.
+          // Twilio will negotiate the best possible resolution, but requesting
+          // 1280x720 with 30fps gives a good balance for consumer webcams.
+          video: { width: 1280, height: 720, frameRate: 30 }
         });
 
         roomRef.current = newRoom;
@@ -116,7 +119,24 @@ export const VideoCall = () => {
   const attachTrack = (track: RemoteVideoTrack | RemoteAudioTrack | LocalVideoTrack) => {
     if (remoteVideosRef.current) {
       const element = track.attach();
-      element.className = 'w-full h-full object-cover rounded';
+      // Ensure video elements play inline on mobile and don't get scaled up
+      try {
+        if (element instanceof HTMLMediaElement) {
+          element.setAttribute('playsinline', 'true');
+          element.autoplay = true;
+          element.style.width = '100%';
+          element.style.height = '100%';
+          // Use cover to fill the container while keeping aspect ratio.
+          // This prevents visible pixelation caused by upscaling a small source.
+          element.style.objectFit = 'cover';
+          element.style.maxWidth = '100%';
+          element.style.maxHeight = '100%';
+        }
+      } catch (e) {
+        // ignore type differences in some environments
+      }
+      element.style.backgroundColor = '#0f172a';
+      element.className = 'rounded-lg';
       remoteVideosRef.current.appendChild(element);
     }
   };
@@ -270,21 +290,22 @@ export const VideoCall = () => {
       {/* Video Grid */}
       <div className="flex-1 p-4 grid grid-cols-1 md:grid-cols-2 gap-4">
         {/* Local Video */}
-        <div className="relative bg-gray-800 rounded-lg overflow-hidden">
+        <div className="relative bg-gray-800 rounded-lg overflow-hidden flex items-center justify-center min-h-96">
           <video
             ref={localVideoRef}
             autoPlay
             muted
+            playsInline
             className="w-full h-full object-cover"
           />
-          <div className="absolute bottom-4 left-4 bg-black bg-opacity-50 text-white px-3 py-1 rounded">
+          <div className="absolute bottom-4 left-4 bg-black bg-opacity-50 text-white px-3 py-1 rounded text-sm">
             You
           </div>
         </div>
 
         {/* Remote Videos */}
-        <div className="relative bg-gray-800 rounded-lg overflow-hidden">
-          <div ref={remoteVideosRef} className="w-full h-full" />
+        <div className="relative bg-gray-800 rounded-lg overflow-hidden flex items-center justify-center min-h-96">
+          <div ref={remoteVideosRef} className="w-full h-full flex items-center justify-center" />
           {participants.size === 0 && (
             <div className="absolute inset-0 flex items-center justify-center text-gray-400">
               Waiting for other participant...

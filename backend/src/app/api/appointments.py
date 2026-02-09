@@ -13,6 +13,7 @@ from app.schemas.appointment import (
     AppointmentConfirm
 )
 from app.ws import manager
+from app.utils.datetime_utils import to_naive_utc
 
 router = APIRouter()
 doctor_router = APIRouter()  # For /doctors/{doctor_id}/appointments
@@ -38,12 +39,16 @@ async def create_appointment(
         db.add(patient)
         await db.flush()  # Get the ID without committing
     
+    # Convert timezone-aware datetimes to naive UTC
+    start_time = to_naive_utc(appointment_data.start_time)
+    end_time = to_naive_utc(appointment_data.end_time)
+    
     # Check for double booking
     existing = await db.execute(
         select(Appointment).where(
             and_(
                 Appointment.doctor_id == appointment_data.doctor_id,
-                Appointment.start_time == appointment_data.start_time,
+                Appointment.start_time == start_time,
                 Appointment.status.in_([
                     AppointmentStatus.BOOKED,
                     AppointmentStatus.CONFIRMED
@@ -58,10 +63,13 @@ async def create_appointment(
             detail="This time slot is already booked"
         )
     
-    # Create appointment
+    # Create appointment with naive UTC datetimes
     appointment = Appointment(
         patient_id=patient.id,
-        **appointment_data.model_dump(),
+        doctor_id=appointment_data.doctor_id,
+        start_time=start_time,
+        end_time=end_time,
+        notes=appointment_data.notes,
         video_room_id=f"room_{appointment_data.doctor_id}_{int(datetime.utcnow().timestamp())}"
     )
     db.add(appointment)
@@ -141,6 +149,10 @@ async def get_doctor_appointments(
     db: AsyncSession = Depends(get_db)
 ):
     """Get doctor's appointments."""
+    # Convert timezone-aware datetimes to naive UTC for database queries
+    start_time = to_naive_utc(start_time)
+    end_time = to_naive_utc(end_time)
+    
     query = select(Appointment).where(Appointment.doctor_id == doctor_id)
     
     if start_time:

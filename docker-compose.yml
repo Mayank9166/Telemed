@@ -8,7 +8,7 @@ services:
       dockerfile: Dockerfile
     container_name: telemed_api
     environment:
-      - DATABASE_URL=${DATABASE_URL:-sqlite+aiosqlite:///./telemed.db}
+      - DATABASE_URL=${DATABASE_URL:-postgresql+asyncpg://telemed:telemed_password@telemed_db:5432/telemed}
       - JWT_SECRET=${JWT_SECRET:-your-super-secret-jwt-key}
       - JWT_ALGORITHM=${JWT_ALGORITHM:-HS256}
       - JWT_ACCESS_TOKEN_EXPIRE_MINUTES=${JWT_ACCESS_TOKEN_EXPIRE_MINUTES:-30}
@@ -38,6 +38,8 @@ services:
     networks:
       - telemed_network
     command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+    depends_on:
+      - db
 
   # React Frontend
   frontend:
@@ -59,6 +61,26 @@ services:
     networks:
       - telemed_network
     command: npm run dev -- --host 0.0.0.0
+
+  # PostgreSQL database
+  db:
+    image: postgres:15-alpine
+    container_name: telemed_db
+    environment:
+      - POSTGRES_USER=${POSTGRES_USER:-telemed}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-telemed_password}
+      - POSTGRES_DB=${POSTGRES_DB:-telemed_db}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    networks:
+      - telemed_network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER}" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
 
   # Redis (Optional - for Celery/task queue)
   # Uncomment if using Celery for background tasks
@@ -106,6 +128,20 @@ services:
   #     - redis
   #   networks:
   #     - telemed_network
+
+  # pgAdmin - Database Management UI
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    container_name: telemed_pgadmin
+    environment:
+      - PGADMIN_DEFAULT_EMAIL=${PGADMIN_EMAIL:-admin@telemed.com}
+      - PGADMIN_DEFAULT_PASSWORD=${PGADMIN_PASSWORD:-admin123}
+    ports:
+      - "5050:80"
+    depends_on:
+      - db
+    networks:
+      - telemed_network
 
 volumes:
   postgres_data:

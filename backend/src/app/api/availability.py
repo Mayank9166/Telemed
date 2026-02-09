@@ -1,4 +1,22 @@
-"""Availability router."""
+"""
+Doctor Availability Management API
+
+This module handles doctor availability slots - the time periods when doctors
+are available for patient appointments.
+
+Features:
+- Doctors can create availability slots (e.g., "Monday 10 AM - 12 PM")
+- Support for recurring slots (weekly, daily, etc.)
+- Slot blocking (doctors can temporarily block certain times)
+- Real-time WebSocket broadcasting when slots change
+- Filtering by time range and blocked status
+
+This is crucial for the patient appointment booking flow:
+1. Doctor creates availability slot
+2. WebSocket notifies all connected patients
+3. Patients see the slot and can book appointments
+4. When a slot is booked, it's no longer available
+"""
 from typing import List
 from datetime import datetime
 from fastapi import APIRouter, Depends, HTTPException, status, Query
@@ -8,6 +26,7 @@ from app.deps import get_db, get_current_user, require_doctor
 from app.models import User, Doctor, DoctorAvailability
 from app.schemas.availability import AvailabilityCreate, AvailabilityUpdate, AvailabilityResponse
 from app.ws import manager
+from app.utils.datetime_utils import to_naive_utc
 
 router = APIRouter()
 
@@ -19,7 +38,24 @@ async def create_availability(
     current_user: User = Depends(require_doctor),
     db: AsyncSession = Depends(get_db)
 ):
-    """Create availability slot for doctor."""
+    """
+    Create a new availability slot for a doctor.
+    
+    Only doctors can create their own availability. The system prevents
+    other users from creating availability for other doctors.
+    
+    Args:
+        doctor_id: ID of the doctor
+        availability_data: Start time, end time, recurrence rules
+        current_user: Current authenticated user (must be a doctor)
+        db: Database session
+        
+    Returns:
+        AvailabilityResponse: Created availability slot with ID
+        
+    Raises:
+        403 Forbidden: If user is not authorized to create for this doctor
+    """
     # Verify doctor exists and belongs to current user
     result = await db.execute(
         select(Doctor).where(and_(Doctor.id == doctor_id, Doctor.user_id == current_user.id))
@@ -32,15 +68,22 @@ async def create_availability(
             detail="Not authorized to create availability for this doctor"
         )
     
+    # Convert timezone-aware datetimes to naive UTC
+    data = availability_data.model_dump(exclude={"doctor_id"})
+    data['start_time'] = to_naive_utc(data['start_time'])
+    data['end_time'] = to_naive_utc(data['end_time'])
+    
+    # Create the availability slot
     availability = DoctorAvailability(
         doctor_id=doctor_id,
-        **availability_data.model_dump(exclude={"doctor_id"})
+        **data
     )
     db.add(availability)
     await db.commit()
     await db.refresh(availability)
     
-    # Broadcast update via WebSocket
+    # Broadcast update via WebSocket to all connected patients
+    # This notifies patients in real-time when a new slot becomes available
     await manager.broadcast_slot_updated(
         doctor_id,
         AvailabilityResponse.model_validate(availability).model_dump()
@@ -57,7 +100,25 @@ async def get_doctor_availability(
     include_blocked: bool = Query(False),
     db: AsyncSession = Depends(get_db)
 ):
-    """Get doctor's availability slots."""
+    """
+    Get all availability slots for a doctor.
+    
+    Used by patients when searching for doctors and viewing available appointment times.
+    
+    Args:
+        doctor_id: ID of the doctor
+        start_time: Optional - Get slots after this time
+        end_time: Optional - Get slots before this time
+        include_blocked: Whether to include blocked slots (default: False)
+        db: Database session
+        
+    Returns:
+        List[AvailabilityResponse]: List of availability slots, sorted by start time
+    """
+    # Convert timezone-aware datetimes to naive UTC for database queries
+    start_time = to_naive_utc(start_time)
+    end_time = to_naive_utc(end_time)
+    
     query = select(DoctorAvailability).where(DoctorAvailability.doctor_id == doctor_id)
     
     # Filter for slots that overlap with the requested time range
@@ -84,7 +145,24 @@ async def update_availability(
     current_user: User = Depends(require_doctor),
     db: AsyncSession = Depends(get_db)
 ):
-    """Update availability slot."""
+    """
+    Update an existing availability slot.
+    
+    Doctors can update their own slots (e.g., change times or block a slot).
+    
+    Args:
+        availability_id: ID of the availability slot to update
+        availability_update: Fields to update (partial update)
+        current_user: Current authenticated user (must be the doctor who owns this slot)
+        db: Database session
+        
+    Returns:
+        AvailabilityResponse: Updated availability slot
+        
+    Raises:
+        404 Not Found: If availability slot doesn't exist
+        403 Forbidden: If user doesn't own this slot
+    """
     result = await db.execute(
         select(DoctorAvailability, Doctor)
         .join(Doctor)
@@ -103,13 +181,14 @@ async def update_availability(
     
     availability, doctor = row
     
+    # Update only provided fields
     for key, value in availability_update.model_dump(exclude_unset=True).items():
         setattr(availability, key, value)
     
     await db.commit()
     await db.refresh(availability)
     
-    # Broadcast update
+    # Broadcast update to all patients watching this doctor
     await manager.broadcast_slot_updated(
         doctor.id,
         AvailabilityResponse.model_validate(availability).model_dump()

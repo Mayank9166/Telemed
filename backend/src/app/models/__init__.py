@@ -1,4 +1,27 @@
-"""SQLAlchemy database models."""
+"""
+Database Models for Telemedicine Platform
+
+This module defines all SQLAlchemy ORM models that represent the database schema.
+Models include User, Doctor, Patient, Appointment, Availability, Notification.
+
+Key Concepts:
+- User: Account for both doctors and patients (distinguished by role)
+- Doctor: Extends User with medical credentials and consultation info
+- Patient: Extends User with medical history info
+- Appointment: Booking between a doctor and patient at a specific time
+- DoctorAvailability: Time slots when doctor is available for appointments
+- Notification: Messages sent to users (email/SMS/push)
+
+Database Schema:
+users (email, role, password)
+├── doctors (specialty, license, clinic)
+├── patients (DOB, medical_notes)
+└── notifications
+
+doctors
+└── doctor_availability (slots when available)
+└── appointments (bookings with patients)
+"""
 import enum
 from datetime import datetime
 from sqlalchemy import (
@@ -19,14 +42,29 @@ from app.core.database import Base
 
 
 class UserRole(str, enum.Enum):
-    """User role enumeration."""
+    """
+    User role enumeration.
+    Determines what features and endpoints user can access.
+    
+    PATIENT: Can search doctors, book appointments, join video calls
+    DOCTOR: Can manage availability, see appointments, join video calls
+    ADMIN: Full system access (future use)
+    """
     PATIENT = "patient"
     DOCTOR = "doctor"
     ADMIN = "admin"
 
 
 class AppointmentStatus(str, enum.Enum):
-    """Appointment status enumeration."""
+    """
+    Appointment lifecycle status.
+    
+    BOOKED: Patient just booked, not yet confirmed
+    CONFIRMED: Patient confirmed attendance
+    COMPLETED: Appointment finished
+    CANCELLED: Appointment was cancelled
+    NO_SHOW: Patient didn't show up
+    """
     BOOKED = "booked"
     CONFIRMED = "confirmed"
     COMPLETED = "completed"
@@ -35,21 +73,34 @@ class AppointmentStatus(str, enum.Enum):
 
 
 class NotificationChannel(str, enum.Enum):
-    """Notification channel enumeration."""
+    """How notification is delivered."""
     EMAIL = "email"
     SMS = "sms"
     PUSH = "push"
 
 
 class NotificationStatus(str, enum.Enum):
-    """Notification status enumeration."""
-    QUEUED = "queued"
-    SENT = "sent"
-    FAILED = "failed"
+    """Notification delivery status."""
+    QUEUED = "queued"      # Waiting to be sent
+    SENT = "sent"          # Successfully sent
+    FAILED = "failed"      # Failed to send
 
 
 class User(Base):
-    """User model."""
+    """
+    User Model - Base user account for both doctors and patients.
+    
+    Doctors and patients register as users with different roles.
+    Each user has either a Doctor profile OR a Patient profile (not both).
+    
+    Attributes:
+        id: Primary key
+        email: Unique email address, used for login
+        role: PATIENT or DOCTOR (determines which profile they have)
+        password_hash: Hashed password (never store plain text!)
+        is_active: Can be deactivated without deletion
+        created_at/updated_at: Audit timestamps
+    """
     __tablename__ = "users"
     
     id = Column(Integer, primary_key=True, index=True)

@@ -1,103 +1,105 @@
-# Telemedicine Appointment Scheduler
+# 🏥 Telemedicine Appointment Scheduler
 
-A complete monorepo for a telemedicine appointment scheduling platform with real-time updates, video consultations, and automated reminders.
+A full-stack **telemedicine platform** for online doctor consultations, appointment booking, and real-time video calls.
 
-> **🐳 Podman-First**: This project uses Podman instead of Docker. See [PODMAN_GUIDE.md](PODMAN_GUIDE.md) for installation and usage details.
+## 🎯 Key Features
 
-## 🏗️ Architecture
+✅ **Doctor Search** - Find doctors by specialty & location  
+✅ **Real-time Availability Calendar** - Doctors manage available time slots  
+✅ **Smart Booking** - Patients book appointments (prevents double-booking)  
+✅ **WebSocket Notifications** - Real-time updates when slots change  
+✅ **Video Consultations** - Integrated Twilio video calls  
+✅ **Role-Based Access** - Separate features for patients & doctors  
+✅ **Automated Reminders** - Email notifications before appointments  
 
-- **Backend**: FastAPI (async), SQLAlchemy ORM, PostgreSQL, WebSockets, JWT auth
-- **Frontend**: React + Vite, TailwindCSS, React Query, React Big Calendar
-- **Video**: Twilio or Agora SDK integration (configurable)
-- **Containerization**: Podman & podman-compose
-- **Database**: PostgreSQL (default) or MySQL (configurable)
+## 🛠️ Tech Stack
 
-## 📋 Features
+**Frontend:** React 18, TypeScript, Vite, TailwindCSS, React Router, Zustand  
+**Backend:** FastAPI, Python, PostgreSQL, SQLAlchemy, WebSockets, JWT  
+**Video:** Twilio SDK (configurable)  
+**Deployment:** Docker & Docker Compose  
 
-### For Patients
-- Search doctors by specialty and city
-- View available appointment slots in real-time
-- Book, reschedule, and cancel appointments
-- Receive email/SMS reminders (24h and 2h before)
-- Join video consultations
-- Confirm appointment attendance
+## 🚀 Quick Start (Docker - Easiest)
 
-### For Doctors
-- Manage availability with recurring schedules
-- Interactive calendar view (React Big Calendar)
-- Block/unblock time slots
-- Real-time notifications for new bookings
-- Manage appointments
-- Join video consultations
-
-### Technical Features
-- **JWT Authentication**: Access & refresh tokens
-- **Role-Based Authorization**: Patient, Doctor, Admin roles
-- **Real-Time Updates**: WebSocket connections for live slot updates
-- **Double Booking Prevention**: Database constraints and transaction handling
-- **Automated Reminders**: APScheduler/Celery for scheduled notifications
-- **Video Integration**: Twilio or Agora token issuance
-- **Database Migrations**: Alembic for schema versioning
-- **Comprehensive Testing**: pytest (backend), Playwright (frontend)
-
-## 🚀 Quick Start
-
-### Prerequisites
-- Podman & podman-compose
-- Node.js 18+ (for local development)
-- Python 3.11+ (for local development)
-
-> **Note**: Install podman-compose with: `pip install podman-compose`
-
-### Setup
-
-1. **Clone the repository**
-   ```bash
-   git clone <repo-url>
-   cd telemed
-   ```
-
-2. **Create environment file**
-   ```bash
-   cp .env.example .env
-   ```
-   
-   Edit `.env` with your configuration:
-   - Database credentials
-   - JWT secret (use a strong random string)
-   - Video provider credentials (Twilio or Agora)
-   - SMTP settings for email notifications
-
-3. **Start services with Podman Compose**
-   ```bash
-   podman-compose up --build
-   ```
-   
-   Or using the Makefile:
-   ```bash
-   make dev
-   ```
-
-4. **Access the application**
-   - Frontend: http://localhost:5173
-   - Backend API: http://localhost:8000
-   - API Documentation: http://localhost:8000/docs
-   - API Redoc: http://localhost:8000/redoc
-
-### Database Setup
-
-The database will be initialized automatically. To run migrations manually:
+### 1. Prepare Environment
 
 ```bash
-# Access the API container
-podman-compose exec api bash
-
-# Run migrations
-alembic upgrade head
-
-# Create seed data (optional)
-python -m scripts.seed_data
+cp .env.example .env
+# Edit .env with your configuration
 ```
+
+### 2. Start Everything
+
+```bash
+docker-compose up --build
+```
+
+### 3. Access Application
+
+- **Frontend**: http://localhost:5173
+- **Backend API Docs**: http://localhost:8000/docs
+- **API**: http://localhost:8000
+
+## 📖 Full Documentation
+
+For complete setup instructions, local development, and testing guide:
+
+👉 **[See SETUP_AND_RUN.md](SETUP_AND_RUN.md)**
+
+This includes:
+- Prerequisites & installation
+- Docker & local setup steps
+- Environment configuration
+- Feature testing guide
+- Video call testing (with one laptop!)
+- Troubleshooting
+
+## 📁 Project Structure
+
+```
+telemed/
+├── frontend/              # React + TypeScript UI
+│   ├── src/pages/        # Login, Dashboard, Appointments, VideoCall, etc.
+│   ├── src/components/   # Reusable UI components
+│   ├── src/api/          # API client & endpoints
+│   └── package.json
+├── backend/              # FastAPI backend server
+│   ├── src/app/api/      # API routes (auth, doctors, appointments, etc.)
+│   ├── src/app/models/   # Database models (User, Doctor, Appointment, etc.)
+│   ├── src/app/schemas/  # Request/response schemas
+│   ├── alembic/          # Database migrations
+│   └── pyproject.toml
+├── docker-compose.yml    # Container definitions
+├── .env.example          # Example environment variables
+└── SETUP_AND_RUN.md      # Detailed setup guide
+```
+
+## 🎓 How to Demo This Project
+
+**For Interviews:**
+
+1. Clone this repository
+2. Follow [SETUP_AND_RUN.md](SETUP_AND_RUN.md) to set up locally
+3. Run `docker-compose up --build` or local setup
+4. Test all features as described in the documentation
+5. You can test video calls on **one laptop** using 2 browser windows!
+
+## 💡 What Makes This Project Good for Interviews
+
+- **Full-stack implementation** - Frontend & backend working together
+- **Real-world features** - Authentication, real-time updates, video calls
+- **Clean architecture** - Organized code with clear separation of concerns
+- **Database design** - Proper schema with migrations & relationships
+- **Error handling** - Proper validation and error responses
+- **Production-ready** - Docker, environment config, logging
+
+## 🤝 Contributing
+
+This is a portfolio project. Feel free to fork and modify for your own use.
+
+## 📝 License
+
+MIT License - see LICENSE file for details
 
 ## 📁 Project Structure
 

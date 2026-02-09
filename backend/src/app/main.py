@@ -1,4 +1,18 @@
-"""Main FastAPI application."""
+"""
+FastAPI Application Entry Point
+
+This module initializes and configures the main FastAPI application with:
+- CORS middleware for frontend communication
+- Request logging for debugging
+- Database lifecycle management
+- API route registration
+- Exception handling
+- Health check endpoints
+
+The application serves as the backend for the telemedicine platform,
+providing APIs for authentication, doctor management, appointment booking,
+real-time notifications, and video consultations.
+"""
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -16,11 +30,16 @@ logger = get_logger(__name__)
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    """Application lifespan events."""
+    """
+    Application lifespan management.
+    
+    Startup: Initialize application resources
+    Shutdown: Clean up resources
+    """
     # Startup
     logger.info("Starting application...")
-    # Note: Database tables are created via Alembic migrations
-    # await init_db()  # Uncomment if you want auto-creation in dev
+    # Initialize database tables on startup
+    await init_db()
     
     # Start scheduler if enabled
     if settings.ENABLE_SCHEDULER:
@@ -48,7 +67,7 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-# CORS middleware
+# CORS middleware - Allow frontend to communicate with backend
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.allowed_origins_list,
@@ -57,13 +76,13 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Custom middleware
+# Custom middleware for request logging
 app.add_middleware(RequestLoggingMiddleware)
 
 # Exception handlers
 @app.exception_handler(Exception)
 async def global_exception_handler(request: Request, exc: Exception):
-    """Global exception handler."""
+    """Global exception handler - logs errors and returns safe error response."""
     logger.error(f"Unhandled exception: {exc}", exc_info=True)
     return JSONResponse(
         status_code=500,
@@ -74,20 +93,20 @@ async def global_exception_handler(request: Request, exc: Exception):
 # Health check endpoints
 @app.get("/health")
 async def health_check():
-    """Health check endpoint."""
+    """Health check endpoint - used to verify API is running."""
     return {"status": "healthy", "version": settings.VERSION}
 
 
 @app.get("/version")
 async def version():
-    """Version endpoint."""
+    """Version endpoint - returns current API version and environment."""
     return {
         "version": settings.VERSION,
         "environment": settings.ENVIRONMENT,
     }
 
 
-# Include routers
+# Include routers - Register all API endpoints
 app.include_router(auth.router, prefix="/auth", tags=["Authentication"])
 app.include_router(users.router, prefix="/users", tags=["Users"])
 app.include_router(doctors.router, prefix="/doctors", tags=["Doctors"])
@@ -98,6 +117,7 @@ app.include_router(appointments.patient_router, prefix="/patients", tags=["Appoi
 app.include_router(notifications.router, prefix="/notifications", tags=["Notifications"])
 app.include_router(video.router, prefix="/video", tags=["Video"])
 app.include_router(websocket.router, prefix="/ws", tags=["WebSocket"])
+
 
 
 # Root endpoint

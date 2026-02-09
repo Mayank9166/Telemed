@@ -181,8 +181,8 @@ export const DoctorCalendar = () => {
     }
 
     try {
-      // Create datetime strings in IST format without timezone conversion
-      // Format: YYYY-MM-DD HH:MM:SS (will be stored as-is in database)
+      // Create datetime strings without timezone info
+      // Database uses TIMESTAMP WITHOUT TIME ZONE, so send naive datetimes
       const startDateTime = `${availabilityDate}T${startTime}:00`
       const endDateTime = `${availabilityDate}T${endTime}:00`
       

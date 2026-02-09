@@ -29,8 +29,8 @@ def upgrade() -> None:
         sa.Column('timezone', sa.String(50), default='UTC'),
         sa.Column('preferences', sa.JSON(), default={}),
         sa.Column('is_active', sa.Boolean(), default=True),
-        sa.Column('created_at', sa.DateTime(), server_default=sa.text("(datetime('now'))")),
-        sa.Column('updated_at', sa.DateTime(), server_default=sa.text("(datetime('now'))")),
+        sa.Column('created_at', sa.DateTime(), server_default=sa.text("now()")),
+        sa.Column('updated_at', sa.DateTime(), server_default=sa.text("now()")),
         sa.PrimaryKeyConstraint('id')
     )
     op.create_index('ix_users_email', 'users', ['email'], unique=True)
@@ -49,8 +49,8 @@ def upgrade() -> None:
         sa.Column('video_provider', sa.String(20), default='twilio'),
         sa.Column('bio', sa.Text(), nullable=True),
         sa.Column('consultation_fee', sa.Integer(), default=0),
-        sa.Column('created_at', sa.DateTime(), server_default=sa.text("(datetime('now'))")),
-        sa.Column('updated_at', sa.DateTime(), server_default=sa.text("(datetime('now'))")),
+        sa.Column('created_at', sa.DateTime(), server_default=sa.text("now()")),
+        sa.Column('updated_at', sa.DateTime(), server_default=sa.text("now()")),
         sa.ForeignKeyConstraint(['user_id'], ['users.id']),
         sa.PrimaryKeyConstraint('id'),
         sa.UniqueConstraint('user_id'),
@@ -71,8 +71,8 @@ def upgrade() -> None:
         sa.Column('insurance_provider', sa.String(100), nullable=True),
         sa.Column('medical_notes', sa.Text(), nullable=True),
         sa.Column('emergency_contact', sa.String(20), nullable=True),
-        sa.Column('created_at', sa.DateTime(), server_default=sa.text("(datetime('now'))")),
-        sa.Column('updated_at', sa.DateTime(), server_default=sa.text("(datetime('now'))")),
+        sa.Column('created_at', sa.DateTime(), server_default=sa.text("now()")),
+        sa.Column('updated_at', sa.DateTime(), server_default=sa.text("now()")),
         sa.ForeignKeyConstraint(['user_id'], ['users.id']),
         sa.PrimaryKeyConstraint('id'),
         sa.UniqueConstraint('user_id')
@@ -88,8 +88,8 @@ def upgrade() -> None:
         sa.Column('end_time', sa.DateTime(), nullable=False),
         sa.Column('is_blocked', sa.Boolean(), default=False),
         sa.Column('recurrence_rule', sa.Text(), nullable=True),
-        sa.Column('created_at', sa.DateTime(), server_default=sa.text("(datetime('now'))")),
-        sa.Column('updated_at', sa.DateTime(), server_default=sa.text("(datetime('now'))")),
+        sa.Column('created_at', sa.DateTime(), server_default=sa.text("now()")),
+        sa.Column('updated_at', sa.DateTime(), server_default=sa.text("now()")),
         sa.ForeignKeyConstraint(['doctor_id'], ['doctors.id']),
         sa.PrimaryKeyConstraint('id')
     )
@@ -113,8 +113,8 @@ def upgrade() -> None:
         sa.Column('confirmed_by_patient', sa.Boolean(), default=False),
         sa.Column('notes', sa.Text(), nullable=True),
         sa.Column('cancellation_reason', sa.Text(), nullable=True),
-        sa.Column('created_at', sa.DateTime(), server_default=sa.text("(datetime('now'))")),
-        sa.Column('updated_at', sa.DateTime(), server_default=sa.text("(datetime('now'))")),
+        sa.Column('created_at', sa.DateTime(), server_default=sa.text("now()")),
+        sa.Column('updated_at', sa.DateTime(), server_default=sa.text("now()")),
         sa.ForeignKeyConstraint(['patient_id'], ['patients.id']),
         sa.ForeignKeyConstraint(['doctor_id'], ['doctors.id']),
         sa.PrimaryKeyConstraint('id'),
@@ -140,7 +140,7 @@ def upgrade() -> None:
         sa.Column('message_data', sa.JSON(), default={}),
         sa.Column('error_message', sa.Text(), nullable=True),
         sa.Column('sent_at', sa.DateTime(), nullable=True),
-        sa.Column('created_at', sa.DateTime(), server_default=sa.text("(datetime('now'))")),
+        sa.Column('created_at', sa.DateTime(), server_default=sa.text("now()")),
         sa.ForeignKeyConstraint(['user_id'], ['users.id']),
         sa.ForeignKeyConstraint(['appointment_id'], ['appointments.id']),
         sa.PrimaryKeyConstraint('id')

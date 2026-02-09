@@ -1,26 +1,48 @@
-# Telemedicine Appointment Scheduler - Frontend
+# Frontend - React UI
 
-React-based frontend for the telemedicine platform with real-time updates and video consultations.
+This is the frontend for the telemedicine platform.
+
+**For setup and running instructions, see the main [SETUP_AND_RUN.md](../SETUP_AND_RUN.md) in the project root.**
 
 ## Tech Stack
 
 - **React 18** with TypeScript
-- **Vite** for build tooling
+- **Vite** for fast development & build
 - **TailwindCSS** for styling
 - **React Router** for navigation
-- **React Query** for server state management
-- **Zustand** for client state management
-- **Axios** with JWT interceptors
-- **React Big Calendar** for doctor scheduling
-- **Playwright** for E2E testing
+- **Zustand** for state management
+- **Axios** with JWT interceptors for API calls
+- **React Big Calendar** for doctor availability calendar
 
-## Development
+## Project Structure
+
+```
+src/
+├── pages/           # Page components (Login, Dashboard, Appointments, VideoCall, etc.)
+├── components/      # Reusable UI components (Layout, ProtectedRoute, etc.)
+├── api/             # API client functions
+├── hooks/           # Custom React hooks
+├── store/           # Zustand state stores (authStore, themeStore)
+└── App.tsx          # Main app component with routing
+```
+
+## Key Pages
+
+- **Login.tsx** - User login/registration
+- **Dashboard.tsx** - Main dashboard (different for patient vs doctor)
+- **DoctorSearch.tsx** - Patient searches for doctors
+- **DoctorCalendar.tsx** - Patient views doctor availability and books appointments
+- **Appointments.tsx** - View all appointments for patient/doctor
+- **VideoCall.tsx** - Video call interface using Twilio SDK
+- **DoctorProfile.tsx** - Doctor profile details
+
+## Quick Commands
 
 ```bash
 # Install dependencies
 npm install
 
-# Start development server
+# Start dev server
 npm run dev
 
 # Build for production
@@ -28,26 +50,13 @@ npm run build
 
 # Run tests
 npm test
+
+# Run E2E tests
 npm run test:e2e
-
-# Lint code
-npm run lint
 ```
 
-## Environment Variables
+See [SETUP_AND_RUN.md](../SETUP_AND_RUN.md) for complete instructions.
 
-Create a `.env` file:
-
-```env
-VITE_API_URL=http://localhost:8000
-VITE_WS_URL=ws://localhost:8000
-```
-
-## Project Structure
-
-```
-src/
-├── api/           # API client and endpoints
 ├── components/    # Reusable components
 ├── pages/         # Page components
 ├── store/         # State management
